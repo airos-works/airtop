@@ -30,6 +30,19 @@ Install with `pkgman install <file>`, or copy the file into `/boot/system/packag
 
 The normal temperature backend uses published thermal devices. Where none exist, a narrowly gated fallback supports the verified AMD Threadripper 1950X (family 17h, model 1, PCI root 1022:1450 at 00:00.0). It accesses SMN temperature register 0x59800 through the existing `/dev/misc/poke` driver. Only the SMN address latch is selected; it never writes temperature controls, SMN data, clocks, fans, or power settings. Unknown hardware and failed reads remain unavailable. No drivers are installed or replaced. See [thermal implementation notes](docs/THERMALS.md).
 
+## Phone and tablet
+
+In air/OS Mobile, AirTop becomes a touch activity monitor. Segments switch
+between CPU, Memory, Processes, Disks, Network and System. Each section has
+a graph across the width and a table of details. The process list has
+search and sorting; tap a process to see it and to Quit or Kill it, after a
+confirmation. Tablets show the graphs and the process list side by side.
+See [docs/mobile.md](docs/mobile.md).
+[Phone CPU](docs/screenshots/phone-cpu.png) ·
+[Phone processes](docs/screenshots/phone-processes.png) ·
+[Kill confirmation](docs/screenshots/phone-kill.png) ·
+[Tablet](docs/screenshots/tablet.png)
+
 ## Build and install on Haiku
 
 ```sh

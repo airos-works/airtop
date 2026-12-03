@@ -1,4 +1,6 @@
 #include "Dashboard.h"
+#include "MobileMonitor.h"
+#include <MobileKit.h>
 #include "Metrics.h"
 #include "DisplayScale.h"
 #include "AuxPanel.h"
@@ -454,7 +456,7 @@ MonitorWindow::MonitorWindow(Sampler& sampler, AuxPanel* panel, bool quitsApp)
     BMenuBar* bar = new BMenuBar(BRect(0, 0, Bounds().Width(), 20), "menu");
     BMenu* menu = new BMenu("AirTop"); menu->AddItem(new BMenuItem("About AirTop…", new BMessage(B_ABOUT_REQUESTED))); menu->AddSeparatorItem(); menu->AddItem(new BMenuItem("Quit", new BMessage(B_QUIT_REQUESTED), 'Q')); bar->AddItem(menu);
     BMenu* view = new BMenu("View"); view->AddItem(new BMenuItem("Pause / Resume", new BMessage(kPause), 'P')); view->AddItem(new BMenuItem("Change refresh interval", new BMessage(kSpeed), 'R')); view->AddItem(new BMenuItem("Keyboard shortcuts…", new BMessage(kHelp)));
-    view->AddSeparatorItem(); fAuxItem = new BMenuItem("Show on auxiliary display", new BMessage(kAuxPanel)); view->AddItem(fAuxItem); bar->AddItem(view); AddChild(bar);
+    view->AddSeparatorItem(); fAuxItem = new BMenuItem("Show on auxiliary display", new BMessage(kAuxPanel)); view->AddItem(fAuxItem); bar->AddItem(view); AddChild(bar); fMenuBar = bar;
     BRect frame = Bounds(); frame.top = bar->Frame().bottom + 1;
     fDashboard = new Dashboard(frame, fSampler); AddChild(fDashboard);
     BMessage settings; BFile file(SettingsPath().Path(), B_READ_ONLY); BRect saved;
@@ -462,7 +464,31 @@ MonitorWindow::MonitorWindow(Sampler& sampler, AuxPanel* panel, bool quitsApp)
         if (settings.FindRect("frame", &saved) == B_OK && saved.Width() >= 1000 && saved.Height() >= 790 && BScreen(this).Frame().Contains(saved)) { MoveTo(saved.LeftTop()); ResizeTo(saved.Width(), saved.Height()); }
         int64 interval; if (settings.FindInt64("interval", &interval) == B_OK && (interval == 500000 || interval == 1000000 || interval == 2000000 || interval == 250000)) fSampler.SetInterval(interval);
     }
-    SetPulseRate(33333); fSampler.Start(); Show();
+    SetPulseRate(33333); fSampler.Start();
+    BMobileKit::PrepareWindow(this, [this](bool mobile) { SetMobile(mobile); });
+    Show();
+}
+void MonitorWindow::SetMobile(bool mobile) {
+    if (mobile == fIsMobile) return;
+    fIsMobile = mobile;
+    if (mobile) {
+        fDesktopFrame = Frame();
+        if (fMobile == nullptr) {
+            // A layout view under the window's frame-based views.
+            fMobile = new MobileMonitor(fSampler);
+            fMobile->SetResizingMode(B_FOLLOW_ALL);
+            fMobile->MoveTo(0, 0); fMobile->ResizeTo(Bounds().Width(), Bounds().Height());
+            AddChild(fMobile);
+        } else fMobile->Show();
+        fMenuBar->Hide(); fDashboard->Hide();
+        SetSizeLimits(0, 32768, 0, 32768);
+        fMobile->SetActive(true);
+    } else {
+        if (fMobile != nullptr) { fMobile->SetActive(false); fMobile->Hide(); }
+        fMenuBar->Show(); fDashboard->Show();
+        SetSizeLimits(1000, 2400, 790, 1800);
+        fDashboard->MakeFocus();
+    }
 }
 MonitorWindow::~MonitorWindow() {}
 void MonitorWindow::MenusBeginning() {
@@ -471,7 +497,7 @@ void MonitorWindow::MenusBeginning() {
 }
 bool MonitorWindow::QuitRequested() {
     fSampler.SetProcessDetailsEnabled(false);
-    BMessage settings; settings.AddRect("frame", Frame()); settings.AddInt64("interval", fSampler.Interval());
+    BMessage settings; settings.AddRect("frame", fIsMobile ? fDesktopFrame : Frame()); settings.AddInt64("interval", fSampler.Interval());
     BFile file(SettingsPath().Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE); settings.Flatten(&file);
     if (fQuitsApp) be_app->PostMessage(B_QUIT_REQUESTED);
     return true;
@@ -498,6 +524,10 @@ void MonitorWindow::MessageReceived(BMessage* message) {
     }
     switch (message->what) {
         case kShowMonitor: Activate(); break;
+        case BMobileKit::B_MOBILE_VIEW_CHANGED: SetMobile(message->GetBool("mobile", false)); break;
+        case kMobileQuitConfirmed: case kMobileKillConfirmed: case kMobileIntervalChosen:
+            if (fMobile != nullptr) fMobile->MessageReceived(message);
+            break;
         case kPause: fDashboard->TogglePause(); break;
         case kSpeed: fDashboard->CycleSpeed(); break;
         case kHelp: case B_ABOUT_REQUESTED: fDashboard->Help(); break;

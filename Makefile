@@ -1,8 +1,9 @@
 CXX ?= g++
 BUILD ?= build
 CXXFLAGS ?= -O2 -g
+override CPPFLAGS += -isystem vendor/mobile-kit
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic -Wno-multichar -MMD -MP
-SOURCES := src/main.cpp src/Dashboard.cpp src/Sampler.cpp src/HardwareSensors.cpp src/AuxPanel.cpp
+SOURCES := src/main.cpp src/Dashboard.cpp src/Sampler.cpp src/HardwareSensors.cpp src/AuxPanel.cpp src/MobileMonitor.cpp
 OBJECTS := $(SOURCES:src/%.cpp=$(BUILD)/%.o)
 LDLIBS := -lbe -lbnetapi -lnetwork -ldevice
 

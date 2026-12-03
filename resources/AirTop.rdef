@@ -6,3 +6,4 @@ resource app_version {
     short_info = "AirTop system observatory",
     long_info = "A native system monitor for Air/OS and Haiku. CPU, memory, network, processes, volumes and thermal sensors; CPU, network and temperature on an auxiliary display."
 };
+resource(1, "Mobile Kit") #'MOBV' $"01";

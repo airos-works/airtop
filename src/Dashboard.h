@@ -4,10 +4,12 @@
 #include <Bitmap.h>
 #include "Animation.h"
 #include <Window.h>
+class BMenuBar;
 #include <string>
 
 constexpr uint32 kPause = 'paus', kRefresh = 'rfre', kSpeed = 'sped', kHelp = 'help', kAuxPanel = 'auxp', kShowMonitor = 'shwm';
 class AuxPanel;
+class MobileMonitor;
 class Dashboard : public BView {
 public:
     Dashboard(BRect frame, Sampler& sampler);
@@ -62,6 +64,10 @@ public:
     void MessageReceived(BMessage* message) override;
     void MenusBeginning() override;
 private:
+    // air/OS Mobile: the touch view replaces the menu bar and the dashboard.
+    void SetMobile(bool mobile);
     Sampler& fSampler; Dashboard* fDashboard;
+    BMenuBar* fMenuBar = nullptr; MobileMonitor* fMobile = nullptr;
+    BRect fDesktopFrame; bool fIsMobile = false;
     AuxPanel* fAuxPanel; BMenuItem* fAuxItem = nullptr; bool fQuitsApp;
 };
