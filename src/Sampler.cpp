@@ -213,6 +213,17 @@ Snapshot Sampler::Sample() {
         }
         fTemperatureTime = now;
     }
+    // The NVIDIA resource manager, once a second (a sample costs about
+    // 1.7 ms of resman time; the GPU's own load samples come every 1/6 s).
+    if (!fGpuTime || now - fGpuTime >= 1000000) {
+        if (fGpu.Sample(fState.gpuStats)) {
+            fState.gpuTime = now;
+            if (fState.gpuStats.hasLoad) Animation::Append(fState.gpuHistory, now, fState.gpuStats.load);
+        } else if (!fState.gpuHistory.empty()) {
+            fState.gpuHistory.clear();
+        }
+        fGpuTime = now;
+    }
     if (fPreviousTime) {
         if (fState.cpuValid) Animation::Append(fState.cpuHistory, now, fState.cpu);
         Animation::Append(fState.downHistory, now, fState.down);
@@ -230,7 +241,19 @@ void PrintSnapshot(const Snapshot& s) {
         s.hasTemperature ? Metrics::Number(s.temperature).c_str() : "null", Json(s.sensor).c_str(), s.sampleMs);
     for (size_t i = 0; i < s.networks.size(); ++i) { const auto& n = s.networks[i];
         printf("%s{\"name\":%s,\"address\":%s,\"down\":%.1f,\"up\":%.1f,\"received\":%llu,\"sent\":%llu}", i ? "," : "", Json(n.name).c_str(), Json(n.address).c_str(), n.down, n.up, (unsigned long long)n.received, (unsigned long long)n.sent); }
-    printf("],\"disks\":[");
+    const GpuStats& g = s.gpuStats;
+    printf("],\"gpu\":");
+    if (!g.valid) printf("null");
+    else {
+        printf("{\"name\":%s,\"pstate\":%d", Json(g.name).c_str(), g.pstate);
+        if (g.hasLoad) printf(",\"load\":%.1f,\"memory_load\":%.1f,\"encoder\":%.1f,\"decoder\":%.1f", g.load, g.memoryLoad, g.encoder, g.decoder);
+        if (g.hasMemory) printf(",\"memory_total\":%llu,\"memory_used\":%llu", (unsigned long long)g.memoryTotal, (unsigned long long)g.memoryUsed);
+        if (g.hasTemperature) printf(",\"temperature_c\":%.1f,\"hottest_c\":%.1f", g.temperature, g.hottest);
+        if (g.hasPower) printf(",\"watts\":%.2f", g.watts);
+        if (g.hasClocks) printf(",\"graphics_mhz\":%.0f,\"memory_mhz\":%.0f", g.graphicsMHz, g.memoryMHz);
+        printf("}");
+    }
+    printf(",\"disks\":[");
     for (size_t i = 0; i < s.disks.size(); ++i) { const auto& d = s.disks[i]; printf("%s{\"name\":%s,\"path\":%s,\"capacity\":%llu,\"free\":%llu}", i ? "," : "", Json(d.name).c_str(), Json(d.path).c_str(), (unsigned long long)d.capacity, (unsigned long long)d.free); }
     printf("],\"processes\":[");
     for (size_t i = 0; i < s.processes.size(); ++i) { const auto& p = s.processes[i]; printf("%s{\"id\":%ld,\"name\":%s,\"cpu\":%.3f,\"resident\":%llu,\"threads\":%d}", i ? "," : "", (long)p.id, Json(p.name).c_str(), p.cpu, (unsigned long long)p.resident, p.threads); }

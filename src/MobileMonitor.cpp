@@ -481,6 +481,20 @@ void MobileMonitor::UpdateSystem() {
     rows.push_back(Value("Up for", Duration(system_time())));
     rows.push_back(Header("Sensors"));
     rows.push_back(Value("Temperature", fData.hasTemperature ? Metrics::Number(fData.temperature, 1) + " °C · " + fData.sensor : "Unavailable"));
+    const GpuStats& g = fData.gpuStats;
+    if (g.valid) {
+        rows.push_back(Header(g.name.empty() ? "Graphics" : g.name));
+        if (g.hasLoad) {
+            rows.push_back(Value("Load", Metrics::Number(g.load, 0) + "% · memory " + Metrics::Number(g.memoryLoad, 0) + "%"));
+            rows.push_back(Value("Video", "encoder " + Metrics::Number(g.encoder, 0) + "% · decoder " + Metrics::Number(g.decoder, 0) + "%"));
+        }
+        if (g.hasMemory) rows.push_back(Value("Video memory", Metrics::Bytes(g.memoryUsed) + " of " + Metrics::Bytes(g.memoryTotal)));
+        if (g.hasTemperature) rows.push_back(Value("Temperature", Metrics::Number(g.temperature, 1) + " °C · hottest " + Metrics::Number(g.hottest, 1) + " °C"));
+        if (g.hasPower) rows.push_back(Value("Power", Metrics::Number(g.watts, 1) + " W"));
+        if (g.hasClocks || g.pstate >= 0)
+            rows.push_back(Value("Clocks", (g.pstate >= 0 ? "P" + std::to_string(g.pstate) + " · " : std::string())
+                + (g.hasClocks ? Metrics::Number(g.graphicsMHz, 0) + " MHz · memory " + Metrics::Number(g.memoryMHz, 0) + " MHz" : "")));
+    }
     rows.push_back(Header("AirTop"));
     rows.push_back(Value("Sampling", "Every " + Interval(fSampler.Interval()) + " · " + Metrics::Number(fData.sampleMs, 2) + " ms per sample"));
     SetRows(fTables[kSystem], rows);

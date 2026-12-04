@@ -24,9 +24,10 @@ Install with `pkgman install <file>`, or copy the file into `/boot/system/packag
 - Every mounted volume with meaningful capacity, including network shares: filesystem, capacity, free space, percent used, and read-only status. Scroll the panel for more volumes. Volume capacity refreshes every five seconds; physical disk I/O throughput is not exposed by the standard API used in v1.
 - CPU die temperature on the X399 / Threadripper 1950X through its existing Haiku hardware-access driver, with the model-specific Tctl offset removed.
 - Thermal devices under `/dev/power`, `/dev/sensor`, and `/dev/sensors`, including the standard AMD, ACPI, and PCH thermal driver text format. The hottest valid sensor is displayed with its source; devices are rediscovered every 30 seconds.
-- Display adapter identity from `BScreen`. GPU utilization is explicitly unavailable in v1: the standard display API provides no utilization counter.
+- NVIDIA GPUs driven by nvidia_rm: graphics load with a history graph, video memory in use, temperature, board power, P-state, graphics and memory clocks, and the video encoder and decoder load (shown while they work). AirTop asks NVIDIA's resource manager through `/dev/nvidiactl` with a client of its own, once a second (about 1.7 ms of resman time); it never opens the card itself, so it cannot wake or power down the GPU. See [GPU telemetry](docs/GPU.md).
+- Other display adapters: identity from `BScreen`. Their drivers publish no utilization counter, so the GPU load shows as unavailable.
 
-**GPU limitation:** the GPU is identified as an NVIDIA GeForce GTX 1070 / GP104-A, but GPU utilization is not available in v1. CPU temperature is live on the X399.
+On the X399 (GTX 1070) idle reads P8, 139 / 405 MHz, about 7 W and 35 °C; an NVENC encode reads P0, 1886 / 4007 MHz, about 42 W and encoder 25%.
 
 The normal temperature backend uses published thermal devices. Where none exist, a narrowly gated fallback supports the verified AMD Threadripper 1950X (family 17h, model 1, PCI root 1022:1450 at 00:00.0). It accesses SMN temperature register 0x59800 through the existing `/dev/misc/poke` driver. Only the SMN address latch is selected; it never writes temperature controls, SMN data, clocks, fans, or power settings. Unknown hardware and failed reads remain unavailable. No drivers are installed or replaced. See [thermal implementation notes](docs/THERMALS.md).
 

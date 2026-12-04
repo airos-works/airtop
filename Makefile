@@ -3,7 +3,7 @@ BUILD ?= build
 CXXFLAGS ?= -O2 -g
 override CPPFLAGS += -isystem vendor/mobile-kit
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic -Wno-multichar -MMD -MP
-SOURCES := src/main.cpp src/Dashboard.cpp src/Sampler.cpp src/HardwareSensors.cpp src/AuxPanel.cpp src/MobileMonitor.cpp
+SOURCES := src/main.cpp src/Dashboard.cpp src/Sampler.cpp src/HardwareSensors.cpp src/AuxPanel.cpp src/MobileMonitor.cpp src/NvidiaGpu.cpp
 OBJECTS := $(SOURCES:src/%.cpp=$(BUILD)/%.o)
 LDLIBS := -lbe -lbnetapi -lnetwork -ldevice
 
@@ -40,7 +40,7 @@ check-install: all
 .PHONY: check-install
 
 check-cadence: all
-	$(CXX) $(CXXFLAGS) tests/cadence_test.cpp $(BUILD)/Sampler.o $(BUILD)/HardwareSensors.o $(LDLIBS) -o $(BUILD)/cadence_test
+	$(CXX) $(CXXFLAGS) tests/cadence_test.cpp $(BUILD)/Sampler.o $(BUILD)/HardwareSensors.o $(BUILD)/NvidiaGpu.o $(LDLIBS) -o $(BUILD)/cadence_test
 	$(BUILD)/cadence_test
 .PHONY: check-cadence
 
@@ -50,11 +50,11 @@ check-rendering: | $(BUILD)
 .PHONY: check-rendering
 
 check-panel: all
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/panel_cache_test.cpp $(BUILD)/AuxPanel.o $(BUILD)/Sampler.o $(BUILD)/HardwareSensors.o $(LDFLAGS) $(LDLIBS) -o $(BUILD)/panel_cache_test
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/panel_cache_test.cpp $(BUILD)/AuxPanel.o $(BUILD)/Sampler.o $(BUILD)/HardwareSensors.o $(BUILD)/NvidiaGpu.o $(LDFLAGS) $(LDLIBS) -o $(BUILD)/panel_cache_test
 	$(BUILD)/panel_cache_test
 .PHONY: check-panel
 
 check-process-demand: all
-	$(CXX) $(CXXFLAGS) tests/process_demand_test.cpp $(BUILD)/Sampler.o $(BUILD)/HardwareSensors.o $(LDLIBS) -o $(BUILD)/process_demand_test
+	$(CXX) $(CXXFLAGS) tests/process_demand_test.cpp $(BUILD)/Sampler.o $(BUILD)/HardwareSensors.o $(BUILD)/NvidiaGpu.o $(LDLIBS) -o $(BUILD)/process_demand_test
 	$(BUILD)/process_demand_test
 .PHONY: check-process-demand

@@ -1,6 +1,7 @@
 #pragma once
 #include <OS.h>
 #include "Animation.h"
+#include "NvidiaGpu.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -29,8 +30,9 @@ struct Snapshot {
     uint64 swapTotal = 0, swapUsed = 0;
     uint32 threads = 0, teams = 0; double faults = 0;
     double temperature = 0; bool hasTemperature = false; std::string sensor;
+    GpuStats gpuStats; bigtime_t gpuTime = 0;
     std::vector<Process> processes; std::vector<Network> networks; std::vector<Disk> disks;
-    std::deque<Animation::Sample> cpuHistory, downHistory, upHistory;
+    std::deque<Animation::Sample> cpuHistory, downHistory, upHistory, gpuHistory;
     double down = 0, up = 0;
 };
 class Sampler {
@@ -46,7 +48,8 @@ private:
     std::vector<cpu_info> fPreviousCPU;
     std::map<team_id, std::pair<bigtime_t, bigtime_t>> fPreviousTeams;
     std::map<std::string, std::pair<uint64, uint64>> fPreviousNetwork;
-    bigtime_t fPreviousTime = 0, fDiskTime = 0, fSensorTime = 0, fProcessTime = 0, fTemperatureTime = 0;
+    bigtime_t fPreviousTime = 0, fDiskTime = 0, fSensorTime = 0, fProcessTime = 0, fTemperatureTime = 0, fGpuTime = 0;
+    NvidiaGpu fGpu;
     uint32 fPreviousFaults = 0;
     std::vector<std::string> fSensors;
     std::mutex fMutex, fWaitMutex;

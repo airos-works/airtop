@@ -52,7 +52,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     bool panelOnly = argc > 1 && strcmp(argv[1], "--panel") == 0;
-    if (argc > 1 && !panelOnly) { printf("AirTop 1.2.0 — native Haiku system monitor\nUsage: AirTop [--sample N | --panel]\n  --panel  only the auxiliary display (DSI panel, USB LCD), no window\n"); return strcmp(argv[1], "--help") ? 2 : 0; }
+    if (argc > 1 && !panelOnly) { printf("AirTop 1.3.0 — native Haiku system monitor\nUsage: AirTop [--sample N | --panel]\n  --panel  only the auxiliary display (DSI panel, USB LCD), no window\n"); return strcmp(argv[1], "--help") ? 2 : 0; }
     signal(SIGINT, OnSignal); signal(SIGTERM, OnSignal);
     AirTop app(panelOnly); app.Run(); return 0;
 }

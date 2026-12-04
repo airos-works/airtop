@@ -282,9 +282,30 @@ void Dashboard::DrawHardware() {
     FitText(x, r.top + 49, r.right - x - 14, fData.hasTemperature ? (fData.sensor == "AMD 1950X Tdie / SMN" ? "CPU die temperature" : "Hottest thermal sensor") : "CPU sensor unavailable", muted, 10);
     FitText(x, r.top + 66, r.right - x - 14, fData.hasTemperature ? fData.sensor : "No thermal device published", muted, 9);
     fPainter->SetHighColor(border); fPainter->StrokeLine(BPoint(r.left + 16, r.top + 81), BPoint(r.right - 16, r.top + 81));
-    FitText(r.left + 16, r.top + 106, r.Width() - 32, fGpu, ink, 11, true);
-    Text(r.left + 16, r.top + 128, "GPU load  —", purple, 14);
-    FitText(r.left + 16, r.bottom - 13, r.Width() - 32, "Utilization is not exposed by the display API", muted, 10);
+    const GpuStats& g = fData.gpuStats;
+    if (!g.valid) {
+        FitText(r.left + 16, r.top + 106, r.Width() - 32, fGpu, ink, 11, true);
+        Text(r.left + 16, r.top + 128, "GPU load  —", purple, 14);
+        FitText(r.left + 16, r.bottom - 13, r.Width() - 32, "Utilization is not exposed by the display API", muted, 10);
+        return;
+    }
+    // NVIDIA (nvidia_rm): the resource manager's own figures.
+    std::string state = g.pstate >= 0 ? "P" + std::to_string(g.pstate) : "";
+    if (g.hasClocks) state += (state.empty() ? "" : "  ") + Metrics::Number(g.graphicsMHz, 0) + " / " + Metrics::Number(g.memoryMHz, 0) + " MHz";
+    BFont stateFont(be_plain_font); stateFont.SetSize(10);
+    float stateWidth = state.empty() ? 0 : stateFont.StringWidth(state.c_str()) + 12;
+    FitText(r.left + 16, r.top + 102, r.Width() - 32 - stateWidth, g.name.empty() ? fGpu : g.name, ink, 11, true);
+    if (!state.empty()) Right(r.right - 16, r.top + 102, state, muted, 10);
+    Text(r.left + 16, r.top + 128, g.hasLoad ? "GPU  " + Metrics::Number(g.load, 0) + "%" : "GPU  —", purple, 14, true);
+    Graph(BRect(r.left + 112, r.top + 112, r.right - 16, r.top + 132), fData.gpuHistory, 100, purple, false);
+    std::string detail;
+    auto add = [&](const std::string& part) { detail += (detail.empty() ? "" : "  •  ") + part; };
+    if (g.hasMemory) add("VRAM " + Metrics::Bytes(g.memoryUsed) + " / " + Metrics::Bytes(g.memoryTotal));
+    if (g.hasTemperature) add(Metrics::Number(g.temperature, 0) + " °C");
+    if (g.hasPower) add(Metrics::Number(g.watts, g.watts < 10 ? 1 : 0) + " W");
+    if (g.hasLoad && (g.encoder > 0 || g.decoder > 0))
+        add("enc " + Metrics::Number(g.encoder, 0) + "%  dec " + Metrics::Number(g.decoder, 0) + "%");
+    FitText(r.left + 16, r.bottom - 13, r.Width() - 32, detail, muted, 10);
 }
 void Dashboard::DrawDisks() {
     BRect r = fDisks; Panel(r, "VOLUMES", std::to_string(fData.disks.size()) + " MOUNTED", amber);
