@@ -5,14 +5,14 @@ A native Air/OS and Haiku system monitor with a dark, btop-inspired dashboard. W
 <!-- airos-ci:latest-builds:start -->
 ## Latest builds
 
-Built automatically by air/OS CI from commit `ab541c1` on 2026-12-03 ([all files](https://github.com/airos-works/airtop/releases/tag/latest)).
+Built automatically by air/OS CI from commit `d700a6b` on 2026-12-04 ([all files](https://github.com/airos-works/airtop/releases/tag/latest)).
 
 | Architecture | Package |
 |---|---|
-| arm64 | [airtop-1.2.0-5-arm64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.2.0-5-arm64.hpkg) |
-| x86_64 | [airtop-1.2.0-5-x86_64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.2.0-5-x86_64.hpkg) |
+| arm64 | [airtop-1.3.0-1-arm64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.3.0-1-arm64.hpkg) |
+| x86_64 | [airtop-1.3.0-1-x86_64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.3.0-1-x86_64.hpkg) |
 
-Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3249-g24e1b948cc, arm64 hrev60207-3249-g24e1b948cc.
+Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3384-g2ac5293588, arm64 hrev60207-3384-g2ac5293588.
 <!-- airos-ci:latest-builds:end -->
 
 ## What it monitors
