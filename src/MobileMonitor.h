@@ -20,7 +20,9 @@ class TableView;
 class TitleView;
 }
 class BCardLayout;
+class BMenuField;
 class GraphCard;
+class SectionContent;
 class ProcessPage;
 
 class MobileMonitor : public BGroupView {
@@ -57,6 +59,10 @@ private:
     BMobileKit::MetalButton* fPause;
     BMobileKit::MetalButton* fInterval;
     BMobileKit::SegmentedControl* fSegments;
+    BView* fTitle;
+    BView* fSectionBar;
+    BMenuField* fSectionMenu;
+    BMenuField* fSortMenu;
     BGroupView* fLeft;
     BCardLayout* fCards;
     BGroupView* fProcessColumn;
@@ -69,6 +75,7 @@ private:
     GraphCard* fNetworkCard;
     GraphCard* fSystemCard;
     BMobileKit::TableView* fTables[6] = {};
+    SectionContent* fSections[6] = {};
     std::deque<Animation::Sample> fMemoryHistory, fTemperatureHistory;
     std::vector<team_id> fShown;
     std::string fFilter, fGpu;

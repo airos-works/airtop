@@ -31,6 +31,10 @@ On the X399 (GTX 1070) idle reads P8, 139 / 405 MHz, about 7 W and 35 °C; an NV
 
 The normal temperature backend uses published thermal devices. Where none exist, a narrowly gated fallback supports the verified AMD Threadripper 1950X (family 17h, model 1, PCI root 1022:1450 at 00:00.0). It accesses SMN temperature register 0x59800 through the existing `/dev/misc/poke` driver. Only the SMN address latch is selected; it never writes temperature controls, SMN data, clocks, fans, or power settings. Unknown hardware and failed reads remain unavailable. No drivers are installed or replaced. See [thermal implementation notes](docs/THERMALS.md).
 
+The desktop dashboard switches to one column in narrow windows. Scroll to reach
+the remaining panels, or press `/` to jump to process search. In large windows
+the graphs, text, and controls grow together.
+
 ## Phone and tablet
 
 In air/OS Mobile, AirTop becomes a touch activity monitor. Segments switch
@@ -98,7 +102,7 @@ and the diagnostic `AIRTOP_PANEL_SKIP` modes.
 | Same sort key again / column heading | Reverse sorting |
 | Arrow keys / Page Up / Page Down / Home / End | Browse processes |
 | Enter / double-click process | Process details |
-| Mouse wheel | Scroll processes, or volumes when over that panel |
+| Mouse wheel | Scroll the dashboard, or browse rows over the process table or volumes panel |
 | + / - / interval button | Cycle 0.25, 0.5, 1, and 2-second sampling |
 | Click network panel | Next interface |
 | F1 / View menu | Help and metric definitions |

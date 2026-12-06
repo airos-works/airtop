@@ -3,8 +3,8 @@
 AirTop declares the Mobile Kit (`MOBV` resource in `resources/AirTop.rdef`).
 Under the MobileShell, the monitor window hides its menu bar and the
 dashboard and shows a touch activity monitor instead. Back on the desktop,
-the dashboard returns with its frame and size limits. The sampler, its
-interval and the history are shared by both views.
+the dashboard returns with its saved frame fitted to the current screen.
+Both views share the sampler, its interval and its history.
 
 ## Layout
 
@@ -15,7 +15,7 @@ interval and the history are shared by both views.
 - The sampling interval. Tapping it offers 0.25, 0.5, 1 or 2 s in an action
   sheet.
 
-**Sections**: a segmented control under the top bar.
+Choose a section from the tabs. In a narrow or short window, use the section menu in the top bar. The graph and its table scroll together.
 
 | Section | Card | Table |
 |---------|------|-------|
@@ -47,8 +47,7 @@ The layout follows the window's size and changes again whenever the window
 is resized:
 
 - **Phone**: narrower than 17 × `TargetSize()` or shorter than
-  9 × `TargetSize()`. It shows one section at a time; Processes is one of
-  the segments.
+  9 × `TargetSize()`. It shows one section at a time, including Processes.
 - **Tablet**: everything larger. The section's card and table are on the
   left and the process list is always on the right, so the segments are
   CPU, Memory, Disks, Network and System. Graphs are taller.
@@ -58,7 +57,7 @@ is resized:
 | File | Role |
 |------|------|
 | `src/MobileMonitor.cpp/.h` | the touch view: bars, sections, graph cards, process list and process page |
-| `src/Dashboard.cpp` (`MonitorWindow`) | `PrepareWindow`, `B_MOBILE_VIEW_CHANGED`, swapping views and size limits |
+| `src/Dashboard.cpp` (`MonitorWindow`) | `PrepareWindow`, `B_MOBILE_VIEW_CHANGED`, switching views and fitting the desktop window |
 | `vendor/mobile-kit/MobileKit.h` | vendored Mobile Kit header (identical to the SDK's) |
 
 ## Testing

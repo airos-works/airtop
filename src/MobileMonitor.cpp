@@ -5,6 +5,9 @@
 #include <CardView.h>
 #include <LayoutBuilder.h>
 #include <MobileKit.h>
+#include <MenuField.h>
+#include <MenuItem.h>
+#include <PopUpMenu.h>
 #include <Screen.h>
 #include <ScrollBar.h>
 #include <Window.h>
@@ -21,6 +24,28 @@ constexpr uint32 kTick = 'mtik', kSectionChanged = 'msec', kSortChanged = 'msrt'
     kProcessTapped = 'mprc', kBackTapped = 'mbck', kQuitTapped = 'mqut',
     kKillTapped = 'mkil', kPopPage = 'mpop';
 constexpr bigtime_t kTickInterval = 200000;
+
+const char* const kSectionNames[] = {"CPU", "Memory", "Processes", "Disks", "Network", "System"};
+const char* const kSortNames[] = {"CPU", "Memory", "Name"};
+
+void SetVisible(BView* view, bool visible) {
+    if (view->IsHidden(view) == visible) {
+        if (visible) view->Show();
+        else view->Hide();
+    }
+}
+
+template<size_t N>
+BMenuField* ChoiceMenu(const char* name, const char* const (&labels)[N], uint32 what) {
+    auto* menu = new BPopUpMenu(name);
+    for (size_t i = 0; i < N; ++i) {
+        auto* message = new BMessage(what);
+        message->AddInt32("choice", i);
+        menu->AddItem(new BMenuItem(labels[i], message));
+    }
+    menu->ItemAt(0)->SetMarked(true);
+    return new BMenuField(name, nullptr, menu);
+}
 
 std::string Duration(bigtime_t micros) {
     int64 seconds = micros / 1000000, days = seconds / 86400;
@@ -134,7 +159,8 @@ public:
             top = graph.bottom + pad;
         }
         if (!fCores.empty()) {
-            float gap = 3, width = (card.Width() - pad * 2 - gap * (fCores.size() - 1)) / fCores.size();
+            float cell = (card.Width() - pad * 2) / fCores.size();
+            float gap = std::min(3.f, cell / 3), width = cell - gap;
             BRect bar(card.left + pad, top, card.left + pad + width, top + CoreHeight());
             for (double value : fCores) {
                 SetHighColor(Theme::faint); FillRect(bar);
@@ -145,7 +171,10 @@ public:
             top += CoreHeight() + pad;
         }
         for (const auto& bar : fBars) {
-            SetHighColor(Theme::ink); DrawString(bar.label.c_str(), BPoint(x, top + fh.ascent));
+            BString label(bar.label.c_str());
+            plain.TruncateString(&label, B_TRUNCATE_END,
+                std::max(0.f, card.Width() - pad * 3 - plain.StringWidth(bar.value.c_str())));
+            SetHighColor(Theme::ink); DrawString(label.String(), BPoint(x, top + fh.ascent));
             SetHighColor(Theme::muted);
             DrawString(bar.value.c_str(), BPoint(card.right - pad - plain.StringWidth(bar.value.c_str()), top + fh.ascent));
             BRect track(x, top + fh.ascent + fh.descent + 4, card.right - pad, top + fh.ascent + fh.descent + 12);
@@ -169,6 +198,7 @@ private:
         if (!fCores.empty()) height += CoreHeight() + pad;
         height += fBars.size() * BarHeight();
         height = ceilf(height);
+        if (ExplicitMinSize().height == height) return;
         SetExplicitMinSize(BSize(0, height)); SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, height));
         ResetLayoutInvalidation(); InvalidateLayout();
     }
@@ -204,6 +234,37 @@ private:
     std::string fTitle, fValue, fSubtitle;
     std::vector<Series> fSeries; double fMaximum = 0; bigtime_t fRight = 0;
     std::vector<double> fCores; std::vector<BarValue> fBars;
+};
+
+// Scroll the chart and its rows together. The list's natural height can
+// change when a core, interface or disk appears, including while scrolled.
+class SectionContent : public BView {
+public:
+    SectionContent(GraphCard* card, mk::TableView* table)
+        : BView("section", B_FRAME_EVENTS), fCard(card), fTable(table) {
+        SetViewColor(ui_color(B_LIST_BACKGROUND_COLOR));
+        AddChild(card);
+        AddChild(table);
+    }
+    void FrameResized(float, float) override { Arrange(); }
+    void Arrange() {
+        float width = Bounds().Width(), height = Bounds().Height();
+        float cardHeight = fCard->MinSize().height;
+        float tableTop = cardHeight + 1;
+        float rows = fTable->CountItems() ? fTable->ItemFrame(fTable->CountItems() - 1).bottom : 0;
+        fCard->ResizeTo(width, cardHeight);
+        fTable->MoveTo(0, tableTop);
+        fTable->ResizeTo(width, std::max(rows, height - tableTop));
+        if (BScrollBar* bar = ScrollBar(B_VERTICAL)) {
+            float content = tableTop + rows;
+            bar->SetRange(0, std::max(0.f, content - height));
+            bar->SetProportion(std::min(1.f, height / content));
+            bar->SetSteps(mk::TargetSize(), std::max(mk::TargetSize(), height - mk::TargetSize()));
+        }
+    }
+private:
+    GraphCard* fCard;
+    mk::TableView* fTable;
 };
 
 // A process's page: what AirTop knows about it, and Quit and Kill.
@@ -263,8 +324,11 @@ MobileMonitor::MobileMonitor(Sampler& sampler)
     auto* top = new mk::MetalBar("monitorBar");
     fPause = new mk::MetalButton("pause", nullptr, new BMessage(kPauseTapped), mk::B_ROUNDED_BUTTON, mk::B_GLYPH_PAUSE);
     fInterval = new mk::MetalButton("interval", Interval(fSampler.Interval()).c_str(), new BMessage(kIntervalTapped));
-    BLayoutBuilder::Group<>(top).Add(fPause).Add(new mk::TitleView("monitorTitle", "AirTop"), 1).Add(fInterval);
+    fTitle = new mk::TitleView("monitorTitle", "AirTop");
+    fSectionMenu = ChoiceMenu("sectionMenu", kSectionNames, kSectionChanged);
+    BLayoutBuilder::Group<>(top).Add(fPause).Add(fTitle, 1).Add(fSectionMenu, 1).Add(fInterval);
     auto* sectionBar = new mk::MetalBar("sectionBar");
+    fSectionBar = sectionBar;
     fSegments = new mk::SegmentedControl("sections", new BMessage(kSectionChanged));
     BLayoutBuilder::Group<>(sectionBar).AddGlue().Add(fSegments).AddGlue();
 
@@ -278,9 +342,8 @@ MobileMonitor::MobileMonitor(Sampler& sampler)
     GraphCard* sectionCards[] = {fCPUCard, fMemoryCard, nullptr, fDiskCard, fNetworkCard, fSystemCard};
     for (int section : {kCPU, kMemory, kDisks, kNetwork, kSystem}) {
         fTables[section] = new mk::TableView("sectionTable");
-        auto* page = new BGroupView("section", B_VERTICAL, 0);
-        BLayoutBuilder::Group<>(page).Add(sectionCards[section]).Add(mk::Scroll("sectionScroll", fTables[section]), 1);
-        fCards->AddView(page);
+        fSections[section] = new SectionContent(sectionCards[section], fTables[section]);
+        fCards->AddView(mk::Scroll("sectionScroll", fSections[section]));
     }
     fLeft = new BGroupView("overview", B_VERTICAL, 0);
     BLayoutBuilder::Group<>(fLeft).Add(cards, 1);
@@ -288,8 +351,10 @@ MobileMonitor::MobileMonitor(Sampler& sampler)
     auto* processBar = new mk::MetalBar("processBar");
     fSearch = new mk::SearchField("processSearch", "Search processes", new BMessage(kSearchChanged));
     fSort = new mk::SegmentedControl("processSort", new BMessage(kSortChanged));
-    for (const char* label : {"CPU", "Memory", "Name"}) fSort->AddSegment(label);
-    BLayoutBuilder::Group<>(processBar).Add(fSearch, 1).Add(fSort);
+    for (const char* label : kSortNames) fSort->AddSegment(label);
+    fSortMenu = ChoiceMenu("sortMenu", kSortNames, kSortChanged);
+    fSearch->SetExplicitMinSize(BSize(2 * mk::TargetSize(), mk::TargetSize()));
+    BLayoutBuilder::Group<>(processBar).Add(fSearch, 1).Add(fSort).Add(fSortMenu);
     fProcessTable = new mk::TableView("processes");
     fProcessTable->SetEmptyText("No matching processes");
     fProcessColumn = new BGroupView("processColumn", B_VERTICAL, 0);
@@ -308,6 +373,8 @@ void MobileMonitor::AttachedToWindow() {
     BGroupView::AttachedToWindow();
     BMessenger self(this);
     for (BControl* control : std::initializer_list<BControl*>{fPause, fInterval, fSegments, fSort}) control->SetTarget(this);
+    fSectionMenu->Menu()->SetTargetForItems(this);
+    fSortMenu->Menu()->SetTargetForItems(this);
     fSearch->SetTarget(self);
     fProcessTable->SetTarget(this);
     accelerant_device_info gpu{};
@@ -336,14 +403,23 @@ void MobileMonitor::FrameResized(float width, float height) {
 void MobileMonitor::UpdateLayout() {
     float target = mk::TargetSize();
     bool tablet = Bounds().Width() >= 17 * target && Bounds().Height() >= 9 * target;
-    if (fLaidOut && tablet == fTablet) return;
-    fLaidOut = true; fTablet = tablet;
-    if (fTablet && fSection == kProcesses) fSection = kCPU;
-    fSegments->RemoveSegments();
-    if (fTablet) for (const char* label : {"CPU", "Memory", "Disks", "Network", "System"}) fSegments->AddSegment(label);
-    else for (const char* label : {"CPU", "Memory", "Processes", "Disks", "Network", "System"}) fSegments->AddSegment(label);
-    for (GraphCard* card : {fCPUCard, fMemoryCard, fNetworkCard, fSystemCard}) card->SetTall(fTablet);
-    ShowSection(fSection);
+    if (!fLaidOut || tablet != fTablet) {
+        fLaidOut = true; fTablet = tablet;
+        if (tablet && fSection == kProcesses) fSection = kCPU;
+        fSegments->RemoveSegments();
+        for (int i = kCPU; i <= kSystem; ++i)
+            if (!tablet || i != kProcesses) fSegments->AddSegment(kSectionNames[i]);
+        for (GraphCard* card : {fCPUCard, fMemoryCard, fNetworkCard, fSystemCard}) card->SetTall(tablet);
+        ShowSection(fSection);
+    }
+    bool compact = !tablet && (Bounds().Width() < fSegments->MinSize().width + target
+        || Bounds().Height() < target * 6);
+    SetVisible(fTitle, !compact);
+    SetVisible(fSectionBar, !compact);
+    SetVisible(fSectionMenu, compact);
+    bool compactSort = !tablet && Bounds().Width() < target * 9;
+    SetVisible(fSort, !compactSort);
+    SetVisible(fSortMenu, compactSort);
 }
 
 int MobileMonitor::SectionOfSegment(int segment) const {
@@ -357,20 +433,13 @@ void MobileMonitor::ShowSection(int section) {
     int segment = section;
     if (fTablet) segment = section == kCPU ? 0 : section == kMemory ? 1 : section == kDisks ? 2 : section == kNetwork ? 3 : 4;
     if (fSegments->Value() != segment) fSegments->Select(segment);
-    auto setVisible = [](BView* view, bool visible) {
-        if (view->IsHidden(view) == visible) { if (visible) view->Show(); else view->Hide(); }
-    };
+    fSectionMenu->Menu()->ItemAt(section)->SetMarked(true);
     bool processes = section == kProcesses;
-    setVisible(fLeft, fTablet || !processes);
-    setVisible(fProcessColumn, fTablet || processes);
+    SetVisible(fLeft, fTablet || !processes);
+    SetVisible(fProcessColumn, fTablet || processes);
     if (!processes) {
-        int card = section == kCPU ? 0 : section == kMemory ? 1 : section == kDisks ? 2 : section == kNetwork ? 3 : 4;
-        fCards->SetVisibleItem(card);
-        // A card's height changes with the layout (taller graphs on a
-        // tablet); a page that was hidden then still has the old one. (A
-        // view that was never laid out ignores InvalidateLayout(); its
-        // layout does not.)
-        if (BLayout* layout = fCards->ItemAt(card)->View()->GetLayout()) layout->InvalidateLayout(true);
+        fCards->SetVisibleItem(section < kProcesses ? section : section - 1);
+        fSections[section]->Arrange();
     }
     Tick();
 }
@@ -397,6 +466,7 @@ void MobileMonitor::Tick() {
     if (fSection == kNetwork) { fNetworkCard->SetSeries({{&fData.downHistory, Theme::green}, {&fData.upHistory, Theme::amber}}, 0, right); if (fresh) UpdateNetwork(); }
     if (fSection == kSystem) { fSystemCard->SetSeries({{&fTemperatureHistory, Theme::pink}}, 110, right); if (fresh) UpdateSystem(); }
     if ((fSection == kProcesses || fTablet) && (processTime != fData.processTime || fProcessTable->CountItems() == 0)) UpdateProcesses(false);
+    if (fresh && fSection != kProcesses) fSections[fSection]->Arrange();
     if (fPage != nullptr && fresh) fPage->Update(FindProcess(fPage->Team()));
 }
 
@@ -550,8 +620,20 @@ void MobileMonitor::ChooseInterval() {
 void MobileMonitor::MessageReceived(BMessage* message) {
     switch (message->what) {
         case kTick: Tick(); break;
-        case kSectionChanged: ShowSection(SectionOfSegment(fSegments->Value())); break;
-        case kSortChanged: UpdateProcesses(true); break;
+        case kSectionChanged: {
+            int section = message->GetInt32("choice", SectionOfSegment(fSegments->Value()));
+            if (section >= kCPU && section <= kSystem) ShowSection(section);
+            break;
+        }
+        case kSortChanged: {
+            int sort = message->GetInt32("choice", fSort->Value());
+            if (sort >= 0 && sort < fSortMenu->Menu()->CountItems()) {
+                fSort->Select(sort);
+                fSortMenu->Menu()->ItemAt(sort)->SetMarked(true);
+                UpdateProcesses(true);
+            }
+            break;
+        }
         case kSearchChanged: fFilter = fSearch->Text(); UpdateProcesses(true); break;
         case kPauseTapped:
             fPaused = !fPaused;

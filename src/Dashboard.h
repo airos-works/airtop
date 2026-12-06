@@ -5,6 +5,7 @@
 #include "Animation.h"
 #include <Window.h>
 class BMenuBar;
+class BScrollBar;
 #include <string>
 
 constexpr uint32 kPause = 'paus', kRefresh = 'rfre', kSpeed = 'sped', kHelp = 'help', kAuxPanel = 'auxp', kShowMonitor = 'shwm';
@@ -35,7 +36,17 @@ private:
     double fDrawMs = 0;
     Animation::Value fCPUValue, fMemoryValue, fSwapValue, fTemperatureValue, fNetworkScale;
     std::vector<Animation::Value> fCoreValues;
-    void Render(BRect update);
+    BScrollBar* fScroll;
+    BRect fCanvas;
+    float fLayoutScale = 1;
+    int fCoreColumns = 1;
+    void Arrange(float width, float height);
+    BPoint DocumentPoint(BPoint point) const;
+    void InvalidatePanel(BRect rect);
+    void Reveal(BRect rect);
+    int ProcessCapacity() const;
+    int DiskCapacity() const;
+    void Render(BRect update, float density);
     void UpdateDisplayScale();
     void Retarget(bigtime_t now);
     bool fPaused = false, fFiltering = false, fDescending = true;
@@ -63,11 +74,12 @@ public:
     status_t GetSupportedSuites(BMessage*) override;
     void MessageReceived(BMessage* message) override;
     void MenusBeginning() override;
+    void ScreenChanged(BRect frame, color_space depth) override;
 private:
     // air/OS Mobile: the touch view replaces the menu bar and the dashboard.
     void SetMobile(bool mobile);
     Sampler& fSampler; Dashboard* fDashboard;
     BMenuBar* fMenuBar = nullptr; MobileMonitor* fMobile = nullptr;
-    BRect fDesktopFrame; bool fIsMobile = false;
+    BRect fDesktopFrame; bool fIsMobile = false, fFitRestoredFrame = false;
     AuxPanel* fAuxPanel; BMenuItem* fAuxItem = nullptr; bool fQuitsApp;
 };
