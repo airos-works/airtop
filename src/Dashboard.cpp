@@ -88,6 +88,9 @@ public:
 Dashboard::Dashboard(Sampler& sampler, MonitorWindow& owner)
     : BView("Activity", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE | B_PULSE_NEEDED | B_NAVIGABLE | B_FRAME_EVENTS),
       fSampler(sampler), fOwner(owner) {
+    // A plain BView uses its current frame as its implicit minimum. This
+    // viewport reflows and scrolls independently of its previous width.
+    SetExplicitMinSize(BSize(0, 0));
     SetViewColor(B_TRANSPARENT_COLOR);
     UpdateColors();
     fScroll = new DashboardScrollBar();
