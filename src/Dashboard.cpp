@@ -531,6 +531,7 @@ MonitorWindow::MonitorWindow(Sampler& sampler, AuxPanel* panel, bool quitsApp)
     fHost = new BStringView("Computer", "");
     fHost->SetTruncation(B_TRUNCATE_END);
     fHost->SetExplicitMinSize(BSize(0, B_SIZE_UNSET));
+    fHost->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
     fPause = new BButton("Pause monitoring", "Pause", new BMessage(kPause));
     fInterval = new BPopUpMenu("Sampling interval");
     const char* labels[] = {"250 ms", "500 ms", "1 s", "2 s"};
@@ -568,10 +569,16 @@ MonitorWindow::MonitorWindow(Sampler& sampler, AuxPanel* panel, bool quitsApp)
     fStatus = new BStringView("Sampling status", "Waiting for system data…");
     fStatus->SetTruncation(B_TRUNCATE_END);
     fStatus->SetExplicitMinSize(BSize(0, B_SIZE_UNSET));
+    fStatus->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
     BLayoutBuilder::Group<>(fDesktop).Add(bar)
-        .AddGroup(B_HORIZONTAL).SetInsets(B_USE_DEFAULT_SPACING, B_USE_HALF_ITEM_SPACING,
-            B_USE_DEFAULT_SPACING, B_USE_HALF_ITEM_SPACING)
-            .Add(fHost).AddGlue().Add(interval).Add(fPause).End()
+        .AddGroup(B_HORIZONTAL).GetLayout(&fHeader)
+            .SetInsets(B_USE_DEFAULT_SPACING, B_USE_HALF_ITEM_SPACING,
+                B_USE_DEFAULT_SPACING, B_USE_HALF_ITEM_SPACING)
+            .Add(fHost, 1)
+            .AddGroup(B_HORIZONTAL, B_USE_DEFAULT_SPACING, 0).GetLayout(&fSamplingControls)
+                .Add(interval).Add(fPause)
+            .End()
+        .End()
         .Add(fTabs, 1)
         .AddGroup(B_HORIZONTAL).SetInsets(B_USE_DEFAULT_SPACING, B_USE_HALF_ITEM_SPACING,
             B_USE_DEFAULT_SPACING, B_USE_HALF_ITEM_SPACING).Add(fStatus).End();
@@ -621,6 +628,19 @@ void MonitorWindow::SetMobile(bool mobile) {
         fDashboard->MakeFocus();
     }
 }
+void MonitorWindow::LayoutHeader(float width) {
+    float left, right;
+    fHeader->GetInsets(&left, nullptr, &right, nullptr);
+    float required = left + right + fHeader->Spacing() + fSamplingControls->MinSize().width
+        + ceilf(fHost->StringWidth(fHost->Text())) + 2;
+    fHeader->SetOrientation(width >= required ? B_HORIZONTAL : B_VERTICAL);
+}
+
+void MonitorWindow::FrameResized(float width, float height) {
+    BWindow::FrameResized(width, height);
+    if (fHeader) LayoutHeader(width);
+}
+
 void MonitorWindow::ScreenChanged(BRect frame, color_space depth) {
     BWindow::ScreenChanged(frame, depth);
     if (!fIsMobile) MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
@@ -730,6 +750,7 @@ void MonitorWindow::UpdateSnapshot(bool processesChanged, bool disksChanged) {
     if (host != fHost->Text()) {
         fHost->SetText(host.c_str());
         fHost->SetToolTip(host.c_str());
+        LayoutHeader(Bounds().Width());
     }
     if (!data.valid) return;
     auto seconds = data.time / 1000000;
@@ -748,6 +769,7 @@ void MonitorWindow::UpdateSnapshot(bool processesChanged, bool disksChanged) {
 void MonitorWindow::UpdateControls() {
     const char* label = fDashboard->Paused() ? "Resume" : "Pause";
     fPause->SetLabel(label);
+    LayoutHeader(Bounds().Width());
     fPauseItem->SetLabel(label);
     for (int i = 0; i < 4; ++i)
         if (fSampler.Interval() == kIntervals[i]) fInterval->ItemAt(i)->SetMarked(true);

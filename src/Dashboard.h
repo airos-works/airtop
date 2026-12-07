@@ -5,6 +5,7 @@
 #include <Window.h>
 class BButton;
 class BGroupView;
+class BGroupLayout;
 class BMenu;
 class BScrollBar;
 class BStringView;
@@ -84,18 +85,22 @@ public:
     void MessageReceived(BMessage* message) override;
     void DispatchMessage(BMessage* message, BHandler* handler) override;
     void MenusBeginning() override;
+    void FrameResized(float width, float height) override;
     void ScreenChanged(BRect frame, color_space depth) override;
     bool IsMobile() const { return fIsMobile; }
     void UpdateSnapshot(bool processesChanged, bool disksChanged);
 private:
     void SetMobile(bool mobile);
     void UpdateControls();
+    void LayoutHeader(float width);
     void UpdateProcesses();
     void ShowProcesses();
     void Help();
     void Details();
     Sampler& fSampler; Dashboard* fDashboard;
     BGroupView* fDesktop;
+    BGroupLayout* fHeader = nullptr;
+    BGroupLayout* fSamplingControls;
     BTabView* fTabs;
     BButton* fPause;
     BMenuItem* fPauseItem;

@@ -108,6 +108,13 @@ for width, height in [(320, 240), (640, 480), (800, 600)]:
     remote(f'hey AirTop set Frame of Window 0 to "BRect(80,60,{79+width},{59+height})"')
     time.sleep(.4)
     s = state()
+    host = view_frame(remote, 'Desktop', 'Computer')
+    interval = view_frame(remote, 'Desktop', 'Interval')
+    line_height = host[3] - host[1] + 1
+    if host[3] < interval[1]:
+        check('stacked host uses the toolbar width', host[2] - host[0] >= width - 2 * line_height)
+    else:
+        check('host uses the space before the sampling controls', 0 < interval[0] - host[2] < 2 * line_height)
     check(f'{width}×{height} reflows into the viewport',
           0 < s['view_width'] <= width and 0 < s['view_height'] < height
           and (width > 640 or s['scrollable']))
