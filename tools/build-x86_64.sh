@@ -22,7 +22,7 @@ INCLUDES="-nostdinc -I$DEVEL/develop/headers/c++ -I$DEVEL/develop/headers/c++/x8
  -I$H/glibc -I$H/posix -I$H -I$H/os -I$H/os/app -I$H/os/device -I$H/os/drivers -I$H/os/interface \
  -I$H/os/kernel -I$H/os/net -I$H/os/storage -I$H/os/support -I$H/os/add-ons/graphics \
  -I$H/os/locale -I$H/os/translation -I$H/private/netservices -I$H/os/bluetooth"
-LIBS="-L$OBJ/kits -L$OBJ/kits/device -L$OBJ/kits/network/libnetapi/no-ssl \
+LIBS="-L$OBJ/kits -L$OBJ/kits/interface -L$OBJ/kits/device -L$OBJ/kits/network/libnetapi/no-ssl \
  -L$OBJ/system/libnetwork -L$OBJ/system/libroot -L$RUNTIME/lib"
 # Link like the Haiku build does: no host start files, libroot as the C library.
 START="$OBJ/system/glue/arch/x86_64/crti.o $GCCLIB/crtbegin.o $OBJ/system/glue/start_dyn.o $OBJ/system/glue/init_term_dyn.o"
@@ -30,5 +30,5 @@ END="-lroot -lstdc++ -lgcc_s $GCCLIB/libgcc.a $GCCLIB/crtend.o $OBJ/system/glue/
 make -C "$ROOT" -j"$JOBS" BUILD=build-x86_64 \
 	CXX="${CROSS}g++" CPPFLAGS="$INCLUDES" \
 	LDFLAGS="-nostdlib $START $LIBS -Wl,-rpath-link,$OBJ/system/libroot" \
-	LDLIBS="-lbe -lbnetapi -lnetwork -ldevice $END" \
+	LDLIBS="-lcolumnlistview -lbe -lbnetapi -lnetwork -ldevice $END" \
 	RC="$TOOLS/rc/rc" XRES="$TOOLS/xres" MIMESET=true

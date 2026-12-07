@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+from ui_geometry import center, view_frame
 
 root = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('vnc', os.environ.get('AIRTOP_VNC_CLIENT', '/mnt/HaikuWork/x399/tools/vnc.py'))
@@ -37,6 +38,7 @@ def check_density(s):
 original = re.search(r'BRect\(([^)]+)\)', remote('hey AirTop get Frame of Window 0')).group(1)
 left, top, right, bottom = map(float, original.split(','))
 remote('hey AirTop set Active of Window 0 to true'); time.sleep(.3)
+remote('hey AirTop set Selection of View Pages of Window 0 to 0'); time.sleep(.3)
 before = state(); check_density(before)
 assert not before['paused'] and before['filter'] == ''
 try:
@@ -52,12 +54,12 @@ fps = (end['frames'] - start['frames']) / (time.monotonic() - started)
 assert 24 <= fps <= 34, fps
 try:
     # Mouse coordinates stay logical when the backing bitmap doubles.
-    input_event(click=(round(right - 166), round(top + 58)))
+    input_event(click=center(view_frame(remote, 'Desktop', 'Pause monitoring')))
     paused = state(); assert paused['paused']
     time.sleep(.6)
     assert state()['frames'] == paused['frames']
 finally:
-    if state()['paused']: input_event(key='Space')
+    if state()['paused']: input_event(click=center(view_frame(remote, 'Desktop', 'Pause monitoring')))
 try:
     input_event(text='/AirTop')
     assert state()['filter'] == 'AirTop' and state()['rows'] >= 1
@@ -67,5 +69,6 @@ assert not state()['paused'] and state()['filter'] == ''
 result = dict(result='PASS', fps=fps, before=before, resized=resized, after=state(),
     checks=['2x native buffer', 'inclusive pixel dimensions', 'buffer recreated on resize',
             '30fps animation', 'logical mouse coordinates', 'pause freezes drawing', 'filter input'])
+(root / 'evidence/hidpi').mkdir(parents=True, exist_ok=True)
 (root / 'evidence/hidpi/ui-validation.json').write_text(json.dumps(result, indent=2) + '\n')
 print(f'HiDPI: 2x buffer, resize, input, pause, filter passed; {fps:.1f} frames/s')

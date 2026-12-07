@@ -3,9 +3,9 @@ BUILD ?= build
 CXXFLAGS ?= -O2 -g
 override CPPFLAGS += -isystem vendor/mobile-kit
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic -Wno-multichar -MMD -MP
-SOURCES := src/main.cpp src/Dashboard.cpp src/Sampler.cpp src/HardwareSensors.cpp src/AuxPanel.cpp src/MobileMonitor.cpp src/NvidiaGpu.cpp
+SOURCES := src/main.cpp src/Dashboard.cpp src/MonitorTables.cpp src/Sampler.cpp src/HardwareSensors.cpp src/AuxPanel.cpp src/MobileMonitor.cpp src/NvidiaGpu.cpp
 OBJECTS := $(SOURCES:src/%.cpp=$(BUILD)/%.o)
-LDLIBS := -lbe -lbnetapi -lnetwork -ldevice
+LDLIBS := -lcolumnlistview -lbe -lbnetapi -lnetwork -ldevice
 
 all: $(BUILD)/AirTop
 $(BUILD):

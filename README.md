@@ -1,6 +1,6 @@
 # AirTop
 
-A native Air/OS and Haiku system monitor with a dark, btop-inspired dashboard. Written in C++17 using Haiku's Interface Kit, Storage Kit, Network Kit, and kernel APIs. No browser, Qt, SDL, shell polling, or third-party runtime is needed.
+A native system monitor for air/OS and Haiku. The Activity tab shows live processor, memory, network and hardware readings. Processes and Volumes open sortable system lists. Written in C++17 using Haiku's Interface Kit, Storage Kit, Network Kit, and kernel APIs. No browser, Qt, SDL, shell polling, or third-party runtime is needed.
 
 <!-- airos-ci:latest-builds:start -->
 ## Latest builds
@@ -21,7 +21,7 @@ Install with `pkgman install <file>`, or copy the file into `/boot/system/packag
 - Physical memory in use and available, cached pages, block cache, swap, and page faults per second.
 - Receive/send rates and histories across non-loopback network interfaces; click the network panel for each interface's address, link state, lifetime byte totals, and error count.
 - Processes (Haiku teams), with CPU, resident memory, and thread counts. Filter by name, command, or ID; sort every column; open details for command, virtual memory, UID, and priority.
-- Every mounted volume with meaningful capacity, including network shares: filesystem, capacity, free space, percent used, and read-only status. Scroll the panel for more volumes. Volume capacity refreshes every five seconds; physical disk I/O throughput is not exposed by the standard API used in v1.
+- Every mounted volume with meaningful capacity, including network shares: filesystem, capacity, free space, percent used, and read-only status. Open the Volumes tab to compare mounted volumes. Volume capacity refreshes every five seconds; physical disk I/O throughput is not exposed by the standard API used in v1.
 - CPU die temperature on the X399 / Threadripper 1950X through its existing Haiku hardware-access driver, with the model-specific Tctl offset removed.
 - Thermal devices under `/dev/power`, `/dev/sensor`, and `/dev/sensors`, including the standard AMD, ACPI, and PCH thermal driver text format. The hottest valid sensor is displayed with its source; devices are rediscovered every 30 seconds.
 - NVIDIA GPUs driven by nvidia_rm: graphics load with a history graph, video memory in use, temperature, board power, P-state, graphics and memory clocks, and the video encoder and decoder load (shown while they work). AirTop asks NVIDIA's resource manager through `/dev/nvidiactl` with a client of its own, once a second (about 1.7 ms of resman time); it never opens the card itself, so it cannot wake or power down the GPU. See [GPU telemetry](docs/GPU.md).
@@ -31,9 +31,7 @@ On the X399 (GTX 1070) idle reads P8, 139 / 405 MHz, about 7 W and 35 °C; an NV
 
 The normal temperature backend uses published thermal devices. Where none exist, a narrowly gated fallback supports the verified AMD Threadripper 1950X (family 17h, model 1, PCI root 1022:1450 at 00:00.0). It accesses SMN temperature register 0x59800 through the existing `/dev/misc/poke` driver. Only the SMN address latch is selected; it never writes temperature controls, SMN data, clocks, fans, or power settings. Unknown hardware and failed reads remain unavailable. No drivers are installed or replaced. See [thermal implementation notes](docs/THERMALS.md).
 
-The desktop dashboard switches to one column in narrow windows. Scroll to reach
-the remaining panels, or press `/` to jump to process search. In large windows
-the graphs, text, and controls grow together.
+The Activity tab stacks the graphs in narrow windows. Their labels follow the system font size, and their backgrounds follow the desktop appearance. Press `/` from any tab to open the process filter. Click a column heading to sort. Selection follows the process as measurements change.
 
 ## Phone and tablet
 
@@ -57,7 +55,7 @@ make install
 /boot/home/config/non-packaged/apps/AirTop/AirTop
 ```
 
-Requires Haiku's C++ development tools and standard `libbe`, `libbnetapi`, and `libnetwork`. The included HVIF icon and resources are attached with `rc` and `xres`. `make install` installs per user and adds **AirTop** under **Deskbar → Applications**. It does not add login startup. The native source tree is also deployed to `/boot/home/Develop/AirTop` on the X399.
+Requires Haiku's C++ development tools, the private Interface Kit column-list headers and `libcolumnlistview.a`, plus `libbe`, `libbnetapi`, `libnetwork` and air/OS `libdevice`. The included HVIF icon and resources are attached with `rc` and `xres`. `make install` installs per user and adds **AirTop** under **Deskbar → Applications**. It does not add login startup. The native source tree is also deployed to `/boot/home/Develop/AirTop` on the X399.
 
 From this Linux workspace, `tools/deploy.sh` transfers source, builds, tests, and installs on the X399 using the existing SSH configuration. Set `AIRTOP_SSH_CONFIG` and `AIRTOP_HOST` for another machine. Credentials are not stored in this project.
 
@@ -102,9 +100,9 @@ and the diagnostic `AIRTOP_PANEL_SKIP` modes.
 | Same sort key again / column heading | Reverse sorting |
 | Arrow keys / Page Up / Page Down / Home / End | Browse processes |
 | Enter / double-click process | Process details |
-| Mouse wheel | Scroll the dashboard, or browse rows over the process table or volumes panel |
-| + / - / interval button | Cycle 0.25, 0.5, 1, and 2-second sampling |
-| Click network panel | Next interface |
+| Mouse wheel | Scroll the Activity tab or the active table |
+| + / - / Interval menu | Cycle 0.25, 0.5, 1, and 2-second sampling |
+| Click network graph / View → Next network interface | Next interface |
 | F1 / View menu | Help and metric definitions |
 | View menu | Show / hide the auxiliary display panel |
 | Alt-Q | Quit (Haiku Command-Q shortcut) |

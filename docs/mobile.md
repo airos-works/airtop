@@ -26,7 +26,7 @@ Choose a section from the tabs. In a narrow or short window, use the section men
 | Network | download and upload over two minutes | address, current rate and totals per interface |
 | System | temperature over two minutes (when there is a sensor) | host, OS, processor, graphics, uptime, temperature, sampling cost |
 
-The cards use the dashboard's dark palette, and the graphs fill the window's
+The cards use the auxiliary panel’s dark palette, and the graphs fill the window's
 width. As on the desktop, they draw one sampling interval behind collection,
 so their edge never extrapolates.
 

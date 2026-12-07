@@ -1,8 +1,8 @@
 name airtop
-version 1.3.0-2
+version 1.3.0-3
 architecture arm64
 summary "AirTop system monitor"
-description "A native air/OS and Haiku system monitor with a dark, btop-inspired dashboard: CPU, memory, network, processes, volumes, thermal sensors and, on NVIDIA cards (nvidia_rm), the GPU: load, video memory, temperature, power, clocks and the video encoder and decoder. On a machine with an auxiliary display (the DSI panel of a Raspberry Pi) it shows the CPU graph, the network graph and the temperature there too, with or without its window (AirTop --panel)."
+description "A native air/OS and Haiku system monitor with live activity graphs and sortable process and volume tables. It displays CPU, memory, network and thermal measurements, plus GPU load, memory, temperature, power, clocks, and encoder and decoder use on supported NVIDIA cards. On a machine with an auxiliary display (the DSI panel of a Raspberry Pi) it shows the CPU graph, the network graph and the temperature there too, with or without its window (AirTop --panel)."
 packager "air/OS contributors"
 vendor "air/OS"
 copyrights { "2026 air/OS contributors" }

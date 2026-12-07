@@ -1,7 +1,7 @@
 #pragma once
 #include <GraphicsDefs.h>
 
-// The dashboard's palette, shared with the auxiliary display panel.
+// Palette for the auxiliary panel and Mobile Kit graphs.
 namespace Theme {
 const rgb_color bg = {12, 18, 28, 255}, panel = {19, 28, 41, 255}, border = {43, 59, 78, 255};
 const rgb_color ink = {222, 233, 242, 255}, muted = {140, 160, 182, 255}, faint = {33, 47, 64, 255};

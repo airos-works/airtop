@@ -15,7 +15,7 @@ int main(int argc, char** argv) {
     assert(info.GetSignature(signature) == B_OK);
     assert(strcmp(signature, "application/x-vnd.AirOS-AirTop") == 0);
     version_info version{}; assert(info.GetVersionInfo(&version, B_APP_VERSION_KIND) == B_OK);
-    assert(version.major == 1 && version.middle == 1 && version.minor == 1);
+    assert(version.major == 1 && version.middle == 3 && version.minor == 0);
     uint8* data = nullptr; size_t size = 0;
     assert(info.GetIcon(&data, &size) == B_OK && size > 0);
     BBitmap icon(BRect(0, 0, 63, 63), B_RGBA32);

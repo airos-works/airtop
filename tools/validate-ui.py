@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+from ui_geometry import center, view_frame
 root = Path(__file__).resolve().parents[1]
 client_path = os.environ.get('AIRTOP_VNC_CLIENT', '/mnt/HaikuWork/x399/tools/vnc.py')
 spec = importlib.util.spec_from_file_location('vnc', client_path)
@@ -14,13 +15,14 @@ vnc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vnc)
 ws = [str(root / 'tools/ws.sh')]
 checks = []
+(root / 'evidence').mkdir(exist_ok=True)
 def remote(command):
     return subprocess.check_output(ws + [command], text=True, timeout=20)
 def state():
     text = remote('hey AirTop get MonitorState of Window 0')
     result = {}
-    for key, kind, value in re.findall(r'"([^\"]+)" \(B_(BOOL|INT32|INT64|STRING)_TYPE\) : ([^\n]*)', text):
-        result[key] = value == 'TRUE' if kind == 'BOOL' else json.loads(value) if kind == 'STRING' else int(value.split()[0])
+    for key, kind, value in re.findall(r'"([^\"]+)" \(B_(BOOL|INT32|INT64|STRING|DOUBLE)_TYPE\) : ([^\n]*)', text):
+        result[key] = value == 'TRUE' if kind == 'BOOL' else json.loads(value) if kind == 'STRING' else float(value) if kind == 'DOUBLE' else int(value.split()[0])
     return result
 
 def press(*keys, text=None, click=None):
@@ -89,7 +91,11 @@ press('Escape')
 check('escape closes help', '1 (0x00000001)' in remote('hey AirTop count Window'))
 before = state()['interval'];press('+')
 check('sampling interval changes', state()['interval'] != before)
-while state()['interval'] != 250000: press('+')
+for _ in range(4):
+    if state()['interval'] == 250000: break
+    press('+')
+check('quarter-second sampling selected', state()['interval'] == 250000)
+remote('hey AirTop set Selection of View Pages of Window 0 to 0')
 time.sleep(1)
 a = state(); started = time.monotonic(); time.sleep(2.2); b = state(); elapsed = time.monotonic() - started
 fps = (b['frames'] - a['frames']) / elapsed
@@ -103,32 +109,43 @@ for width, height in [(320, 240), (640, 480), (800, 600)]:
     time.sleep(.4)
     s = state()
     check(f'{width}×{height} reflows into the viewport',
-          s['view_width'] == width and 0 < s['view_height'] < height and s['scrollable'])
+          0 < s['view_width'] <= width and 0 < s['view_height'] < height
+          and (width > 640 or s['scrollable']))
 press(text='/AirTop')
 s = state()
-check('compact search scrolls into view', s['filter'] == 'AirTop' and s['scroll_y'] > 0 and s['rows'] > 0)
+check('search opens the process page', s['filter'] == 'AirTop' and s['page'] == 1 and s['rows'] > 0)
 press('Escape')
+remote('hey AirTop set Selection of View Pages of Window 0 to 0')
 remote('hey AirTop set Frame of Window 0 to "BRect(80,60,2879,959)"')
 time.sleep(.4)
 s = state()
-check('wide resize removes scrolling', s['view_width'] == 2800 and not s['scrollable'] and s['scroll_y'] == 0)
+check('wide resize removes scrolling', 2750 <= s['view_width'] <= 2800 and not s['scrollable'] and s['scroll_y'] == 0)
 remote('hey AirTop set Frame of Window 0 to "BRect(80,60,1300,1010)"')
 time.sleep(.5)
-press(click=(1100,120))
+pause = center(view_frame(remote, 'Desktop', 'Pause monitoring'))
+press(click=pause)
 check('pause button works', state()['paused'])
-press(click=(1100,120))
+press(click=pause)
 check('resume button works', not state()['paused'])
-# Network panel is at (16,342)..(787,506), in a view offset by its menu bar.
-press(click=(400,530))
-check('network click cycles interface', state()['network_index'] == 1)
-press(click=(400,530))
-press(click=(1100,760,5))
-check('wheel scrolls to remaining volumes', state()['disk_offset'] > 0)
-shot('volumes-scrolled')
-press(click=(1100,760,4))
-check('wheel returns to boot volume', state()['disk_offset'] == 0)
-press(click=(735,695))
+# In the wide, two-column Activity page the network graph occupies the lower left.
+activity = view_frame(remote, 'Desktop', 'Pages', 'view container', 'Activity')
+left, top, right, bottom = activity
+network = (round(left + (right - left) * .25), round(top + (bottom - top) * .8))
+first = state()['network_index']
+press(click=network)
+check('network click cycles interface', state()['network_index'] != first)
+press(click=network)
+remote('hey AirTop set Selection of View Pages of Window 0 to 2')
+check('volume table is available', state()['page'] == 2
+      and view_frame(remote, 'Desktop', 'Pages', 'view container', 'Volumes', 'Volume table')[2] > 0)
+shot('volumes')
+press(text='/AirTop')
+press('Escape')
+table = view_frame(remote, 'Desktop', 'Pages', 'view container', 'Processes', 'Process table')
+# The first two columns are process name (20 em) and CPU (7 em).
+em = state()['layout_scale'] * 12
+press(click=(round(table[0] + 31 * em), round(table[1] + em)))
 check('column click sorts memory', state()['sort'] == 1)
-press('c')
+remote('hey AirTop set Selection of View Pages of Window 0 to 0')
 shot('dashboard')
 (root / 'evidence' / 'ui-validation.json').write_text(json.dumps(dict(checks=checks, result='PASS'), indent=2) + '\n')
