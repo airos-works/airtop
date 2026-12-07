@@ -15,6 +15,8 @@ Built automatically by air/OS CI from commit `7539993` on 2026-12-06 ([all files
 Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3520-g2887613e7d, arm64 hrev60207-3520-g2887613e7d.
 <!-- airos-ci:latest-builds:end -->
 
+![AirTop Activity tab on air/OS](docs/screenshots/desktop.png)
+
 ## What it monitors
 
 - Aggregate CPU load, every logical CPU, mean reported clock, thread count, and two minutes of history.
