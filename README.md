@@ -5,14 +5,14 @@ A native system monitor for air/OS and Haiku. The Activity tab shows live proces
 <!-- airos-ci:latest-builds:start -->
 ## Latest builds
 
-Built automatically by air/OS CI from commit `c2c1ffd` on 2026-12-13 ([all files](https://github.com/airos-works/airtop/releases/tag/latest)).
+Built automatically by air/OS CI from commit `0923844` on 2026-12-13 ([all files](https://github.com/airos-works/airtop/releases/tag/latest)).
 
 | Architecture | Package |
 |---|---|
-| arm64 | [airtop-1.3.0-9-arm64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.3.0-9-arm64.hpkg) |
-| x86_64 | [airtop-1.3.0-9-x86_64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.3.0-9-x86_64.hpkg) |
+| arm64 | [airtop-1.3.0-10-arm64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.3.0-10-arm64.hpkg) |
+| x86_64 | [airtop-1.3.0-10-x86_64.hpkg](https://github.com/airos-works/airtop/releases/download/latest/airtop-1.3.0-10-x86_64.hpkg) |
 
-Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3574-gfbeb58ce19, arm64 hrev60207-3572-g0b3e554d54.
+Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3574-gfbeb58ce19, arm64 hrev60207-3574-gfbeb58ce19.
 <!-- airos-ci:latest-builds:end -->
 
 ![AirTop Activity tab on air/OS](docs/screenshots/desktop.png)
