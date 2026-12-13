@@ -10,6 +10,8 @@ LDLIBS := -lcolumnlistview -lbe -lbnetapi -lnetwork -ldevice
 all: $(BUILD)/AirTop
 $(BUILD):
 	mkdir -p $@
+# -MMD omits headers found via -isystem.
+$(BUILD)/Dashboard.o $(BUILD)/MobileMonitor.o: vendor/mobile-kit/MobileKit.h
 $(BUILD)/%.o: src/%.cpp | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 RC ?= rc
