@@ -32,6 +32,7 @@
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
+#include <dlfcn.h>
 
 namespace {
 constexpr uint32 kFilter = 'pfil', kSelection = 'psel', kDetails = 'pdet',
@@ -96,6 +97,14 @@ Dashboard::Dashboard(Sampler& sampler, MonitorWindow& owner)
     fScroll = new DashboardScrollBar();
     AddChild(fScroll);
     fScroll->Hide();
+}
+static bool CompositedDesktop() {
+    static const bool composited = [] {
+        typedef bool (*Query)();
+        Query query = (Query)dlsym(RTLD_DEFAULT, "is_composited_desktop");
+        return query && query();
+    }();
+    return composited;
 }
 Dashboard::~Dashboard() { delete fBuffer; }
 void Dashboard::AttachedToWindow() {
@@ -312,7 +321,10 @@ void Dashboard::Draw(BRect update) {
         // background clear, graph fill, text, and line drawing operations.
         // The window's update clip limits the copy. Using the full mapping
         // avoids rounding a different scale for each partial dirty rectangle.
-        BView::DrawBitmap(fBuffer, fBuffer->Bounds(), Bounds());
+        // Composited, the buffer goes into the window one to one, without
+        // app_server scaling it, and by the GPU where that is faster.
+        BView::DrawBitmap(fBuffer, fBuffer->Bounds(), Bounds(),
+            CompositedDesktop() ? 0x00001000 /* B_DEVICE_PIXEL_BITMAP */ : 0);
     } else { fPainter = this; Render(update, 1); }
     ++fFrames;
     fDrawMs = (system_time() - started) / 1000.0;
