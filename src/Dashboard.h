@@ -92,6 +92,8 @@ public:
 private:
     void SetMobile(bool mobile);
     void UpdateControls();
+    void UpdatePauseEffect(bool animate = false);
+    BRect fPausedArea;
     void LayoutHeader(float width);
     void UpdateProcesses();
     void ShowProcesses();

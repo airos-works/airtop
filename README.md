@@ -115,6 +115,10 @@ Window bounds and sampling interval are saved in `~/config/settings/AirTop_setti
 
 The display animates at approximately 30 frames per second with buffered drawing. CPU/core values and bars ease between observations; graphs scroll continuously across a fixed two-minute timeline. The graph's advancing edge follows one sampling interval behind collection to interpolate between actual observations, without extrapolating future measurements. Rounded curves stay within adjacent observations. Sampling continues while paused, but animation stops; resuming shows current data and recent history. Animation also stops while minimized or on another workspace.
 
+On air/OS with window effects, pausing also mutes the colors of the data
+in the desktop tabs. The status and Resume button stay at full contrast.
+Resuming restores the original colors.
+
 The drawing buffer follows the desktop's pixel density. On the X399 at 2×, text and graphics are rasterized into a buffer twice the logical width and height, then copied at native device resolution. Window layout and mouse coordinates remain logical. Density is checked once per second, including while paused, and changing density or resizing recreates the buffer. `make check-rendering` on Haiku verifies density detection, buffer bounds, native font rasterization, and partial repaint clipping.
 
 ## Metric semantics

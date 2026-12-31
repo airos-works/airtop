@@ -33,6 +33,9 @@
 #include <cstring>
 #include <unistd.h>
 #include <dlfcn.h>
+#if __has_include(<WindowEffects.h>)
+#include <WindowEffects.h>
+#endif
 
 namespace {
 constexpr uint32 kFilter = 'pfil', kSelection = 'psel', kDetails = 'pdet',
@@ -639,6 +642,7 @@ void MonitorWindow::SetMobile(bool mobile) {
         fFitRestoredFrame = true;
         fDashboard->MakeFocus();
     }
+    UpdatePauseEffect();
 }
 void MonitorWindow::LayoutHeader(float width) {
     float left, right;
@@ -720,7 +724,11 @@ void MonitorWindow::MessageReceived(BMessage* message) {
         case kMobileQuitConfirmed: case kMobileKillConfirmed: case kMobileIntervalChosen:
             if (fMobile != nullptr) fMobile->MessageReceived(message);
             break;
-        case kPause: fDashboard->TogglePause(); UpdateControls(); break;
+        case kPause:
+            fDashboard->TogglePause();
+            UpdateControls();
+            UpdatePauseEffect(true);
+            break;
         case kSpeed: {
             auto interval = fSampler.Interval();
             auto next = std::find(std::begin(kIntervals), std::end(kIntervals), interval);
@@ -776,6 +784,33 @@ void MonitorWindow::UpdateSnapshot(bool processesChanged, bool disksChanged) {
         fStatus->SetText(status.c_str());
         fStatus->SetToolTip(status.c_str());
     }
+}
+
+// Mute the colors of frozen data while leaving the status and Resume
+// control unchanged. All three desktop pages share this viewport.
+void MonitorWindow::UpdatePauseEffect(bool animate) {
+#if __has_include(<WindowEffects.h>)
+    static auto setEffects = (decltype(&set_window_effects))dlsym(RTLD_DEFAULT, "set_window_effects");
+    if (!setEffects) return;
+    bool paused = !fIsMobile && fDashboard->Paused();
+    if (!paused && !fPausedArea.IsValid()) return;
+    if (!paused && !animate) {
+        setEffects(this, nullptr, 0);
+        fPausedArea = BRect();
+        return;
+    }
+    BView* pages = fTabs->ContainerView();
+    BRect area = ConvertFromScreen(pages->ConvertToScreen(pages->Bounds()));
+    if (!area.IsValid() || (!animate && area == fPausedArea)) return;
+    window_effect effect;
+    effect.frame = effect.initialFrame = area;
+    auto muted = window_color_matrix::Saturation(0.3f);
+    if (paused) effect.color = muted;
+    else effect.initialColor = muted;
+    effect.duration = animate ? 160000 : 0;
+    if (setEffects(this, &effect, 1) == B_OK)
+        fPausedArea = paused ? area : BRect();
+#endif
 }
 
 void MonitorWindow::UpdateControls() {
@@ -845,5 +880,7 @@ void MonitorWindow::DispatchMessage(BMessage* message, BHandler* handler) {
             }
         }
     }
+    bool layout = message->what == B_LAYOUT_WINDOW || message->what == B_WINDOW_RESIZED;
     BWindow::DispatchMessage(message, handler);
+    if (layout && fDashboard->Paused() && !fIsMobile) UpdatePauseEffect();
 }
