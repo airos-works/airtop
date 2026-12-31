@@ -115,6 +115,13 @@ Window bounds and sampling interval are saved in `~/config/settings/AirTop_setti
 
 The display animates at approximately 30 frames per second with buffered drawing. CPU/core values and bars ease between observations; graphs scroll continuously across a fixed two-minute timeline. The graph's advancing edge follows one sampling interval behind collection to interpolate between actual observations, without extrapolating future measurements. Rounded curves stay within adjacent observations. Sampling continues while paused, but animation stops; resuming shows current data and recent history. Animation also stops while minimized or on another workspace.
 
+On a desktop with air/OS scene support, **View → 3D CPU history** opens
+the last twelve observations. Each row is one sample, newest at the front.
+Bar heights represent CPU usage from 0 to 100%. Machines with more than
+24 CPUs group adjacent processors and show their average. Click a bar to
+inspect its percentage and sample age. Drag to rotate or scroll to zoom.
+Use Reset view to fit the graph again. Pause freezes the history for inspection.
+
 On air/OS with window effects, pausing also mutes the colors of the data
 in the desktop tabs. The status and Resume button stay at full contrast.
 Resuming restores the original colors.

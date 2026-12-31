@@ -18,6 +18,7 @@ constexpr uint32 kPause = 'paus', kSpeed = 'sped', kHelp = 'help', kAuxPanel = '
 class AuxPanel;
 class MobileMonitor;
 class MonitorWindow;
+class CoreScene;
 
 // The activity page owns the animated plot buffer. Native controls and lists
 // are updated when a new snapshot arrives, independently of the animation.
@@ -104,6 +105,7 @@ private:
     BGroupLayout* fHeader = nullptr;
     BGroupLayout* fSamplingControls;
     BTabView* fTabs;
+    CoreScene* fCoreScene = nullptr;
     BButton* fPause;
     BMenuItem* fPauseItem;
     BMenu* fInterval;

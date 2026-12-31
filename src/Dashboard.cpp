@@ -33,6 +33,9 @@
 #include <cstring>
 #include <unistd.h>
 #include <dlfcn.h>
+#if __has_include(<SceneView.h>)
+#include "CoreScene.h"
+#endif
 #if __has_include(<WindowEffects.h>)
 #include <WindowEffects.h>
 #endif
@@ -580,6 +583,21 @@ MonitorWindow::MonitorWindow(Sampler& sampler, AuxPanel* panel, bool quitsApp)
     fVolumes = new VolumeTable();
     BLayoutBuilder::Group<>(volumes).SetInsets(B_USE_DEFAULT_SPACING).Add(fVolumes);
     fTabs->AddTab(volumes);
+#if __has_include(<SceneView.h>)
+    if (BScene3D::SceneView::Available()) {
+        auto* history = new BGroupView("3D history", B_VERTICAL, 0);
+        auto* legend = new BStringView("Sample", "Waiting for CPU samples…");
+        legend->SetTruncation(B_TRUNCATE_END);
+        legend->SetExplicitMinSize(BSize(0, B_SIZE_UNSET));
+        fCoreScene = new CoreScene(legend);
+        fCoreScene->SetToolTip("Drag to rotate. Scroll to zoom. Click a bar to inspect it.");
+        BLayoutBuilder::Group<>(history).Add(fCoreScene, 1)
+            .AddGroup(B_HORIZONTAL).SetInsets(B_USE_HALF_ITEM_INSETS)
+                .Add(legend, 1).Add(new BButton("reset", "Reset view", new BMessage('3rst'))).End();
+        fTabs->AddTab(history);
+        view->AddItem(new BMenuItem("3D CPU history", new BMessage('3cpu'), '3'));
+    }
+#endif
 
     fStatus = new BStringView("Sampling status", "Waiting for system data…");
     fStatus->SetTruncation(B_TRUNCATE_END);
@@ -724,6 +742,14 @@ void MonitorWindow::MessageReceived(BMessage* message) {
         case kMobileQuitConfirmed: case kMobileKillConfirmed: case kMobileIntervalChosen:
             if (fMobile != nullptr) fMobile->MessageReceived(message);
             break;
+#if __has_include(<SceneView.h>)
+        case '3cpu':
+            if (fCoreScene && !fIsMobile) { fTabs->Select(3); fCoreScene->MakeFocus(); }
+            break;
+        case '3rst':
+            if (fCoreScene) fCoreScene->Reset();
+            break;
+#endif
         case kPause:
             fDashboard->TogglePause();
             UpdateControls();
@@ -763,6 +789,9 @@ void MonitorWindow::UpdateProcesses() {
 
 void MonitorWindow::UpdateSnapshot(bool processesChanged, bool disksChanged) {
     const auto& data = fDashboard->Data();
+#if __has_include(<SceneView.h>)
+    if (fCoreScene) fCoreScene->Update(data);
+#endif
     if (processesChanged) UpdateProcesses();
     if (disksChanged) fVolumes->Refresh(data.disks);
     std::string host = data.host;
@@ -787,7 +816,7 @@ void MonitorWindow::UpdateSnapshot(bool processesChanged, bool disksChanged) {
 }
 
 // Mute the colors of frozen data while leaving the status and Resume
-// control unchanged. All three desktop pages share this viewport.
+// control unchanged. All desktop pages share this viewport.
 void MonitorWindow::UpdatePauseEffect(bool animate) {
 #if __has_include(<WindowEffects.h>)
     static auto setEffects = (decltype(&set_window_effects))dlsym(RTLD_DEFAULT, "set_window_effects");
@@ -853,6 +882,12 @@ void MonitorWindow::DispatchMessage(BMessage* message, BHandler* handler) {
         // Only the activity canvas and process rows interpret single-key commands.
         bool monitoring = CurrentFocus() == fDashboard || CurrentFocus() == fProcesses
             || CurrentFocus() == fProcesses->ScrollView();
+#if __has_include(<SceneView.h>)
+        if (fCoreScene && handler == fCoreScene && key == ' ') {
+            PostMessage(kPause);
+            return;
+        }
+#endif
         if (monitoring && !editing) {
             if (key == ' ') { PostMessage(kPause); return; }
             if (key == '+' || key == '-') { PostMessage(kSpeed); return; }
